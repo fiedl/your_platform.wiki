@@ -1,0 +1,87 @@
+# Getting Started with YourPlatform
+
+This guide will explain how to create a new rails application integrating the your_platform engine. 
+After some costumization examples, bootstrapping the database, setting up a custom organizatial structure 
+and some comments on deploying the application are discussed.
+
+## Installing Ruby on Rails
+
+## Creating a New Rails App
+
+Make sure to replace `my_platform` with the name of your project in underscore notation.
+
+```bash
+$ cd ~/rails
+$ rails new my_platform --database=mysql --skip-test-unit
+```
+
+## Initializing Git
+
+Make sure git is installed and your global git information are set correctly.
+
+```bash
+$ git init
+$ git add .
+$ git commit -m "initial commit"
+```
+
+Adding github repository.
+
+## Adding Gems
+
+```ruby
+# Gemfile
+# ...
+# Testing Environment
+group :test, :development do
+  gem 'guard'
+  gem 'rspec-rails'
+  gem 'guard-rspec'
+  gem 'capybara'
+  gem 'poltergeist'
+  gem 'factory_girl_rails'
+  gem 'database_cleaner'
+  gem 'guard-spork'
+  gem 'spork'
+  gem 'simplecov', require: false
+end
+
+# YourPlatform
+gem 'your_platform'
+```
+
+Then run `bundle install` in order to install the gems.
+
+This is also a good point to create a new git commit.
+
+```bash
+$ git add .
+$ git commit -m "adding basic gems"
+```
+
+## Development Shortcuts
+
+```bash
+# ~/.bashrc
+alias be='bundle exec'
+```
+
+## Setting Up the Database
+
+Make sure you have a running MySQL database running in your development machine.
+
+You can either create a mysql user for the application, or you can give the application 
+root access to your development database.
+
+Either way, fill in username and password for the `development` and the `test` section in `config/database.yml`.
+
+Then create the databases needed for development and testing:
+
+```bash
+be rake db:create
+be rake your_platform:install:migrations   
+be rake db:migrate
+be rake db:test:prepare
+be rake your_platform:db:bootstrap   # TODO: This will fail, because some basic models are not yet migrated.
+```
+
