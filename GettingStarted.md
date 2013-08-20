@@ -82,6 +82,6 @@ be rake db:create
 be rake your_platform:install:migrations   
 be rake db:migrate
 be rake db:test:prepare
-be rake your_platform:db:bootstrap   # TODO: This will fail, because some basic models are not yet migrated.
+be rake your_platform:db:bootstrap
 ```
 
