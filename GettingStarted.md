@@ -85,3 +85,18 @@ be rake db:test:prepare
 be rake your_platform:db:bootstrap
 ```
 
+## Setting up the ApplicationController
+
+The `your_platform` engine is not namespaced. Thus, one can't inherit the app's ApplicationController from the engine's ApplicationController. Instead, one has to reopen the class in order to modify it:
+
+```ruby
+# app/controllers/application_controller.rb
+#
+# This extends the your_platform ApplicationController
+require_dependency YourPlatform::Engine.root.join( 'app/controllers/application_controller' ).to_s
+
+class ApplicationController   # no inheritance here!
+  # your additions go here, later
+end
+
+
