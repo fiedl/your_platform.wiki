@@ -98,5 +98,5 @@ require_dependency YourPlatform::Engine.root.join( 'app/controllers/application_
 class ApplicationController   # no inheritance here!
   # your additions go here, later
 end
-
+```
 
