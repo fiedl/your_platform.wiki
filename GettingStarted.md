@@ -46,6 +46,10 @@ group :test, :development do
   gem 'simplecov', require: false
 end
 
+# JavaScript Runtime
+gem 'execjs'
+gem 'therubyracer', :platform => :ruby
+
 # YourPlatform
 gem 'your_platform'
 ```
@@ -99,4 +103,3 @@ class ApplicationController   # no inheritance here!
   # your additions go here, later
 end
 ```
-
