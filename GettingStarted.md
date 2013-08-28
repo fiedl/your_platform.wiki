@@ -103,3 +103,22 @@ class ApplicationController   # no inheritance here!
   # your additions go here, later
 end
 ```
+
+## Including the ApplicationHelper
+
+Since your_platform has got its own ApplicationHelper, which is needed for the main app, either delete the local application helper or have it include the your_platform application helper.
+
+```bash
+# (a) remove the local application helper
+# bash
+rm app/helpers/application_helper.rb
+```
+
+```ruby
+# or, (b) have the local application helper include the your_platform application helper
+# app/helpers/application_helper.rb
+
+# This extends the your_platform ApplicationHelper
+require_dependency YourPlatform::Engine.root.join( 'app/helpers/application_helper' ).to_s
+# ...
+```
