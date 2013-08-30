@@ -122,3 +122,8 @@ rm app/helpers/application_helper.rb
 require_dependency YourPlatform::Engine.root.join( 'app/helpers/application_helper' ).to_s
 # ...
 ```
+
+## Provide a logo
+
+Provide a file `logo.png` at `app/assets/images/logo.png`.
+
