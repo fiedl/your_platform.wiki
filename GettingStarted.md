@@ -127,3 +127,11 @@ require_dependency YourPlatform::Engine.root.join( 'app/helpers/application_help
 
 Provide a file `logo.png` at `app/assets/images/logo.png`.
 
+## Remove the Rails index.html
+
+```
+# bash
+rm public/index.html
+```
+
+Now, you should see a welcome page by your_platform rather than by rails when you visit http://localhost:3000.
