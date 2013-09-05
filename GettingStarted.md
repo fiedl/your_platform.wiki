@@ -135,3 +135,20 @@ rm public/index.html
 ```
 
 Now, you should see a welcome page by your_platform rather than by rails when you visit http://localhost:3000.
+
+## Require Assets
+
+```javascript
+// app/assets/javascripts/application.js
+// ...
+//= require your_platform
+// ...
+```
+
+```css
+/* app/assets/stylesheets/application.css
+ * ...
+ *= require your_platform
+ * ...
+ */
+```
