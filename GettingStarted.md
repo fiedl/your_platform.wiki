@@ -32,6 +32,10 @@ Adding github repository.
 ```ruby
 # Gemfile
 # ...
+#
+# Do not forget to uncomment the unicorn gem if you use it in production.
+gem 'unicorn'
+
 # Testing Environment
 group :test, :development do
   gem 'guard'
