@@ -156,3 +156,13 @@ Now, you should see a welcome page by your_platform rather than by rails when yo
  * ...
  */
 ```
+
+## Strong Parameters
+
+The gem uses [strong_parameters](https://github.com/rails/strong_parameters) rather than `attr_accessible`. Make sure to comment out the whitelisting line in `config/application.rb` if you do not want to use `attr_accessible` as well.
+
+```ruby
+# config/application.rb
+# ...
+# config.active_record.whitelist_attributes = true
+```
