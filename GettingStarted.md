@@ -148,6 +148,7 @@ Now, you should see a welcome page by your_platform rather than by rails when yo
 ```javascript
 // app/assets/javascripts/application.js
 // ...
+//= require turbolinks
 //= require your_platform
 // ...
 ```
