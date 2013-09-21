@@ -54,6 +54,9 @@ end
 gem 'execjs'
 gem 'therubyracer', :platform => :ruby
 
+# Loading via ajax
+gem 'turbolinks'
+
 # YourPlatform
 gem 'your_platform'
 ```
