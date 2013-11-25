@@ -170,3 +170,11 @@ The gem uses [strong_parameters](https://github.com/rails/strong_parameters) rat
 # ...
 # config.active_record.whitelist_attributes = true
 ```
+
+## Fnordmetric
+
+To collect metric information (CPU usage, popular pages, ...), we use [fnordmetric](https://github.com/paulasmuth/fnordmetric). 
+
+The data to collect is to be specified in `script/fnordmetric_app.rb`. Have a look at [this example configuration](https://github.com/fiedl/wingolfsplattform/blob/master/script/fnordmetric_app.rb).
+
+The **webinterface** can be accessed at [http://localhost:4242](http://localhost:4242).
