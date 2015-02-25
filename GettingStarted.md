@@ -161,6 +161,14 @@ $ git commit -m "initial commit"
 # Do not forget to uncomment the unicorn gem if you use it in production.
 gem 'unicorn'
 
+# Development Helpers
+group :development do
+  gem 'pry'
+  gem 'better_errors'
+  gem 'binding_of_caller'
+  gem 'letter_opener'
+end
+
 # Testing Environment
 group :test, :development do
   gem 'guard'
@@ -173,6 +181,7 @@ group :test, :development do
   gem 'guard-spork'
   gem 'spork'
   gem 'simplecov', require: false
+  gem 'fuubar'
 end
 
 # JavaScript Runtime
@@ -180,10 +189,21 @@ gem 'execjs'
 gem 'therubyracer', :platform => :ruby
 
 # Loading via ajax
-gem 'turbolinks'
+gem 'turbolinks', '2.2.1'
 
 # YourPlatform
 gem 'your_platform'
+
+# Temporary Forks and Overrides
+gem 'gmaps4rails', '~> 2.0.2', git: 'https://github.com/fiedl/Google-Maps-for-Rails.git'
+  # see: http://stackoverflow.com/questions/13807686
+gem 'edit_mode', github: 'fiedl/edit_mode'
+gem 'workflow_kit', github: 'fiedl/workflow_kit'
+gem 'nokogiri'
+gem 'json'
+gem 'colored'
+gem 'redcarpet'
+gem 'prawn', github: 'prawnpdf/prawn'
 ```
 
 Then run `bundle install` in order to install the gems.
@@ -223,12 +243,61 @@ be rake db:test:prepare
 
 You can customize your `config/application.rb` to your likings.
 
+#### Strong Parameters
+
 YourPlatform uses [strong_parameters](https://github.com/rails/strong_parameters) rather than `attr_accessible`. Make sure to comment out the whitelisting line in `config/application.rb` if you do not want to use `attr_accessible` as well.
 
 ```ruby
 # config/application.rb
 # ...
 # config.active_record.whitelist_attributes = true
+```
+
+#### I18n
+
+If you don't want English as default application language, you may change it in the application configuration:
+
+```ruby
+# config/application.rb
+# ...
+config.i18n.enforce_available_locales = true
+I18n.config.enforce_available_locales = true
+config.i18n.available_locales = [:de, :en]
+config.i18n.default_locale = :de
+```
+
+#### Secrets
+
+We recommend to store secret information, such as api keys or smtp credentials, in `config/secrets.yml`. You do not need to create this file now, but you have to set `::SECRETS`  in the application configuration:
+
+```ruby
+# config/application.rb
+# ...
+
+require 'yaml'
+secrets_file = File.expand_path('../secrets.yml', __FILE__)
+if File.exists?(secrets_file)
+  ::SECRETS = YAML.load(File.read(secrets_file)) 
+else
+  ::SECRETS = {}
+end
+```
+
+#### Stage
+
+The application can run in several stages. The stage name is used, for example, when prefixing key-value-store information. You have to set the stage in the application configuration:
+
+```ruby
+# config/application.rb
+# ...
+
+# Determine a possible staging environment.
+#
+if __FILE__.start_with?('/var/')
+  ::STAGE = __FILE__.split('/')[2] # ['my_platform', 'my_platform-master', 'my_platform-sandbox']
+else
+  ::STAGE = "my_platform-#{Rails.env.to_s}"
+end
 ```
 
 ### Application Controller
@@ -265,7 +334,7 @@ rm app/helpers/application_helper.rb
 #
 # This extends the your_platform ApplicationHelper
 require_dependency YourPlatform::Engine.root.join('app/helpers/application_helper').to_s
-class ApplicationHelper
+module ApplicationHelper
   # ...
 end
 ```
@@ -325,9 +394,9 @@ Start your rails application server:
 
 ```bash
 # zsh
-
 cd ~/rails/my_platform
 be rails s
+be sidekiq  # in another terminal. this will process asynchronous tasks.
 ```
 
 Now, you should see a setup page by your_platform when you visit http://localhost:3000, where you can enter the admin account and some additional information.
