@@ -4,20 +4,144 @@ This guide will explain how to create a new rails application integrating the yo
 After some costumization examples, bootstrapping the database, setting up a custom organizatial structure 
 and some comments on deploying the application are discussed.
 
-## Installing Ruby on Rails
+## Step 1: Recommended Literature
 
-## Creating a New Rails App
+Have a look at these great resources for the version management tool [git](http://git-scm.com/) and the [Ruby-on-Rails framework](http://rubyonrails.org/) if you are not already familiar with these tools.
 
-Make sure to replace `my_platform` with the name of your project in underscore notation.
+### Git
+- http://try.github.com/
+- http://gitreal.codeschool.com/
+- https://help.github.com/articles/set-up-git
+- http://git-scm.com/book/ch1-3.html
+
+### Ruby on Rails
+- http://railscasts.com/episodes/310-getting-started-with-rails
+- http://ruby.railstutorial.org/ruby-on-rails-tutorial-book
+- http://guides.rubyonrails.org/getting_started.html
+
+## Step 2: Setup the Development Machine
+
+Due to the current popularity, this section is written for development under Mac OS X. But you can easily adapt it for development under Ubuntu Linux or similar. To make it easier to read the **required package** names etc., we'll set those in **bold text**.
+
+### Recommended Applications
+
+* Terminal: [iTerm2](http://www.iterm2.com/)
+* Editor: [Text Mate 2](https://api.textmate.org/downloads/release)
+* Shell: We recommend using [zsh](http://zsh.sourceforge.net) and [oh-my-zsh](https://github.com/robbyrussell/oh-my-zsh). 
+  
+  Have a look at this [example .zshrc](https://github.com/fiedl/dotfiles/blob/master/zshrc) for suggestions regarding aliases and prompt, if you'd like.
+  
+  For example, we will make use of the **be alias** as shortcut for `bundle exec`: `alias be='bundle exec'`.
+
+* [Github-Gui-Client for Mac OS](https://central.github.com/mac/latest)
+
+### Required Packages
+
+* [XCode](https://developer.apple.com/xcode/). Make sure to install the command-line tools from *Settings* > *Downloads*.
+* [Homebrew](http://brew.sh) package manager. 
+
+  Install: `ruby -e "$(curl -fsSL https://raw.github.com/mxcl/homebrew/go)"`
+  
+  Then resolve issues with `brew doctor`.
+* **git**: `brew install git`
+* **libxml2 icu4c imagemagick pwgen ghostscript** as required packages for YourPlatform: `brew install libxml2 icu4c imagemagick pwgen ghostscript`.
+* **mysql**:
+  
+  ```bash
+  brew install mysql
+  ln -sfv /usr/local/opt/mysql/*.plist ~/Library/LaunchAgents
+  launchctl load ~/Library/LaunchAgents/homebrew.mxcl.mysql.plist
+  mysql_secure_installation
+  ```
+  
+* **phantomjs** for running headless specs with javascript support: `brew install phantomjs`.
+
+* **redis** as key-value store for caching and asynchronous processing: `brew install redis`.
+
+* **rbenv** as ruby version manager. This is the best way to keep your ruby version up to date without getting into conflict when maintaining several projects.
+  
+  Install as described [on their github page](https://github.com/sstephenson/rbenv#installation) or use homebrew.
+  
+  ```bash
+  brew install rbenv ruby-build
+  rbenv install 2.2.0  # for example, to install ruby 2.2.0
+  rbenv global 2.2.0  # to set ruby 2.2.0 as preferred ruby version
+  ```
+
+* **rails gem**: 
+  
+  ```
+  rbenv rehash
+  gem install rails:3.2.19 bundler
+  rbenv rehash
+  ````
+
+## Step 3: Version Control with Git
+
+If you have not worked with git before, make sure to read some of the guides from *Step 1* above. Then, configure git as follows.
+
+### Git Configuration
+
+```bash
+# zsh
+
+# your identification
+git config --global user.name 'Your Name'
+git config --global user.email 'your.email@example.com'
+
+# recommended shortcuts
+git config --global alias.st status
+git config --global alias.ci commit
+git config --global alias.co checkout
+git config --global alias.br branch
+git config --global alias.graph 'log --oneline --decorate --graph'
+git config --global alias.last 'log -1 HEAD'
+
+# additional configuration
+git config --global core.editor 'emacs' # or 'vi' or 'nano' or 'gedit' or your favorite editor.
+git config --global color.branch auto
+git config --global color.diff auto
+git config --global color.interactive auto
+git config --global color.status auto
+```
+
+### Github Account
+
+In order to collaborate with the YourPlatform project, you'll need to [signup at github.com for free](https://github.com/signup/free).
+
+### Adding SSH Access to Github
+
+The easiest way to access your github repositories is through SSH. For authentication, generate an ssh key and copy it to the github settings for your github account.
+
+```bash
+# zsh
+ssh-keygen -t rsa -C "your.email@example.com"
+cat ~/.ssh/id_rsa.pub
+```
+
+Copy this public key to [https://github.com/settings/ssh](https://github.com/settings/ssh).
+
+**Further information**: [https://help.github.com/articles/generating-ssh-keys](https://help.github.com/articles/generating-ssh-keys)
+
+
+## Step 4: Creating a New Rails App
+
+### Choose an Application Name
+
+Now, it's time to think of a name for your project. This is a working name, which will be visible in the sourcecde. The application name, which will be seen by the users, can be changed later.
+
+As an example, this tutorial chooses "**My Platform**" as application name. In camel case, this reads `MyPlatform`, in underscore notation `my_platform`. Make sure to replace these occurrances according to your application name.
+
+### Create a Rails Application
 
 ```bash
 $ cd ~/rails
-$ rails new my_platform --database=mysql --skip-test-unit
+$ rails _3.2.19_ new my_platform --database=mysql --skip-test-unit
 ```
 
-## Initializing Git
+### Initialize the Git Repository
 
-Make sure git is installed and your global git information are set correctly.
+Next, initialize the git repository.
 
 ```bash
 $ git init
@@ -25,9 +149,10 @@ $ git add .
 $ git commit -m "initial commit"
 ```
 
-Adding github repository.
+[Create an empty repository on github](https://github.com/new) called `my_platform` and follow the instructions there in order to connect it to your local repository.
 
-## Adding Gems
+
+## Step 5: Adding Gems
 
 ```ruby
 # Gemfile
@@ -70,21 +195,18 @@ $ git add .
 $ git commit -m "adding basic gems"
 ```
 
-## Development Shortcuts
 
-```bash
-# ~/.bashrc
-alias be='bundle exec'
-```
+## Step 6: Setting Up the Database
 
-## Setting Up the Database
+**Please note:** We will make use of the **be alias** as shortcut for `bundle exec` in the rest of the tutorial: `alias be='bundle exec'`, which can be defined in your `~/.zshrc`.
 
 Make sure you have a running MySQL database running in your development machine.
 
-You can either create a mysql user for the application, or you can give the application 
-root access to your development database.
+You can either create a mysql user for the application, or you can give the application root access to your development database.
 
 Either way, fill in username and password for the `development` and the `test` section in `config/database.yml`.
+
+If you put real database credentials into your `config/database.yml`, make sure to add it to your `.gitignore` in order to exclude it from the repository. To make it easier for your contributors, copy your `database.yml` to `database.example.yml` and remove the passwords from the example file.
 
 Then create the databases needed for development and testing:
 
@@ -93,57 +215,62 @@ be rake db:create
 be rake your_platform:install:migrations   
 be rake db:migrate
 be rake db:test:prepare
-be rake your_platform:db:bootstrap
 ```
 
-## Setting up the ApplicationController
+## Step 7: Connecting the Application to the YourPlatform Engine
 
-The `your_platform` engine is not namespaced. Thus, one can't inherit the app's ApplicationController from the engine's ApplicationController. Instead, one has to reopen the class in order to modify it:
+### Application Configuration
+
+You can customize your `config/application.rb` to your likings.
+
+YourPlatform uses [strong_parameters](https://github.com/rails/strong_parameters) rather than `attr_accessible`. Make sure to comment out the whitelisting line in `config/application.rb` if you do not want to use `attr_accessible` as well.
+
+```ruby
+# config/application.rb
+# ...
+# config.active_record.whitelist_attributes = true
+```
+
+### Application Controller
+
+The `your_platform` engine is **not namespaced**. Thus, one can't inherit the app's ApplicationController from the engine's ApplicationController. Instead, one has to reopen the class in order to extend or modify it:
 
 ```ruby
 # app/controllers/application_controller.rb
 #
 # This extends the your_platform ApplicationController
-require_dependency YourPlatform::Engine.root.join( 'app/controllers/application_controller' ).to_s
+require_dependency YourPlatform::Engine.root.join('app/controllers/application_controller').to_s
 
 class ApplicationController   # no inheritance here!
   # your additions go here, later
 end
 ```
 
-## Including the ApplicationHelper
+### ApplicationHelper
 
-Since your_platform has got its own ApplicationHelper, which is needed for the main app, either delete the local application helper or have it include the your_platform application helper.
+Since *your_platform* has got its own ApplicationHelper, which is needed for the main app, either delete the local application helper or have it include the your_platform application helper.
 
 ```bash
 # (a) remove the local application helper
-# bash
+
+# zsh
 rm app/helpers/application_helper.rb
 ```
 
 ```ruby
-# or, (b) have the local application helper include the your_platform application helper
+# or, (b) have the local application helper include the your_platform
+# application helper.
+
 # app/helpers/application_helper.rb
-
+#
 # This extends the your_platform ApplicationHelper
-require_dependency YourPlatform::Engine.root.join( 'app/helpers/application_helper' ).to_s
-# ...
+require_dependency YourPlatform::Engine.root.join('app/helpers/application_helper').to_s
+class ApplicationHelper
+  # ...
+end
 ```
 
-## Provide a logo
-
-Provide a file `logo.png` at `app/assets/images/logo.png`.
-
-## Remove the Rails index.html
-
-```
-# bash
-rm public/index.html
-```
-
-Now, you should see a welcome page by your_platform rather than by rails when you visit http://localhost:3000.
-
-## Require Assets
+### JavaScript Assets
 
 ```javascript
 // app/assets/javascripts/application.js
@@ -153,6 +280,8 @@ Now, you should see a welcome page by your_platform rather than by rails when yo
 // ...
 ```
 
+### Stylesheet Assets
+
 ```css
 /* app/assets/stylesheets/application.css
  * ...
@@ -161,20 +290,80 @@ Now, you should see a welcome page by your_platform rather than by rails when yo
  */
 ```
 
-## Strong Parameters
 
-The gem uses [strong_parameters](https://github.com/rails/strong_parameters) rather than `attr_accessible`. Make sure to comment out the whitelisting line in `config/application.rb` if you do not want to use `attr_accessible` as well.
+### Remove the Rails index.html
 
-```ruby
-# config/application.rb
-# ...
-# config.active_record.whitelist_attributes = true
+```
+# bash
+rm public/index.html
 ```
 
-## Fnordmetric
 
-To collect metric information (CPU usage, popular pages, ...), we use [fnordmetric](https://github.com/paulasmuth/fnordmetric). 
+## Step 8: Providing a Logo
 
-The data to collect is to be specified in `script/fnordmetric_app.rb`. Have a look at [this example configuration](https://github.com/fiedl/wingolfsplattform/blob/master/script/fnordmetric_app.rb).
+Provide a file `logo.png` at `app/assets/images/logo.png`. This will show up as a logo.
 
-The **webinterface** can be accessed at [http://localhost:4242](http://localhost:4242).
+The standard layout uses [twitter bootstrap, version 3](http://getbootstrap.com). Therefore, if you want to replace the layout, the easiest way would be to use a twitter-bootstrap ready layout and drop it into `app/views/layouts/my_layout.html.haml`.
+
+You might want to use [this excellent html2haml converter](http://html2haml.herokuapp.com).
+
+The layout then can be set in the application controller.
+
+```ruby
+# app/controllers/application_controller.rb
+# ...
+class ApplicationController
+  layout 'my_layout'
+
+  # ...
+end
+```
+
+## Step 9: Run the Setup
+
+Start your rails application server:
+
+```bash
+# zsh
+
+cd ~/rails/my_platform
+be rails s
+```
+
+Now, you should see a setup page by your_platform when you visit http://localhost:3000, where you can enter the admin account and some additional information.
+
+## Step 10: Begin your Customization
+
+For example, you could begin by editing the *terms of use* text, you have accepted after completing the setup from *Step 9*.
+
+Open the file `app/views/terms_of_use/_terms.html.haml` and fill in your terms of use:
+
+```haml
+- # app/views/terms_of_use/_terms.html.haml
+
+%h2 Basic Terms
+%p I'm a good person.
+
+%h2 Additional Terms
+%p I'm trying to behave well.
+```
+
+Or, you could add a method to the `User` model:
+
+```ruby
+# app/models/user.rb
+
+require_dependency YourPlatform::Engine.root.join('app/models_user').to_s
+class User
+  
+  def personal_greeting
+    "Hi, #{name}!"
+  end
+  
+end
+```
+
+## Have fun ...
+
+... and don't hesitate to send pull requests to https://github.com/fiedl/your_platform.
+
