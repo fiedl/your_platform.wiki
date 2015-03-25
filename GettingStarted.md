@@ -161,18 +161,28 @@ $ git commit -m "initial commit"
 # Do not forget to uncomment the unicorn gem if you use it in production.
 gem 'unicorn'
 
-# Development Helpers
 group :development do
-  gem 'pry'
   gem 'better_errors'
   gem 'binding_of_caller'
   gem 'letter_opener'
 end
 
+# Security Tools
+group :development, :test do
+  gem 'brakeman', '>= 2.3.1'
+  #gem 'guard-brakeman', '>= 0.8.1'
+end
+
+# Documentation Tools
+group :development, :test do
+  gem 'yard'
+  gem 'redcarpet'
+end
+
 # Testing Environment
 group :test, :development do
   gem 'guard'
-  gem 'rspec-rails'
+  gem 'rspec-rails', '2.14.1'
   gem 'guard-rspec'
   gem 'capybara'
   gem 'poltergeist'
@@ -181,18 +191,21 @@ group :test, :development do
   gem 'guard-spork'
   gem 'spork'
   gem 'simplecov', require: false
+  gem 'coveralls'
+  gem 'email_spec'
+  gem 'timecop'  # time_travel
   gem 'fuubar'
+  gem 'rspec-rerun'
+  gem "codeclimate-test-reporter", require: nil
+  gem 'pry'
 end
 
 # JavaScript Runtime
 gem 'execjs'
 gem 'therubyracer', :platform => :ruby
 
-# Loading via ajax
-gem 'turbolinks', '2.2.1'
-
 # YourPlatform
-gem 'your_platform'
+gem 'your_platform', github: 'fiedl/your_platform', branch: 'master'
 
 # Temporary Forks and Overrides
 gem 'gmaps4rails', '~> 2.0.2', git: 'https://github.com/fiedl/Google-Maps-for-Rails.git'
@@ -202,7 +215,6 @@ gem 'workflow_kit', github: 'fiedl/workflow_kit'
 gem 'nokogiri'
 gem 'json'
 gem 'colored'
-gem 'redcarpet'
 gem 'prawn', github: 'prawnpdf/prawn'
 ```
 
@@ -215,6 +227,30 @@ $ git add .
 $ git commit -m "adding basic gems"
 ```
 
+### Developing YourPlatform
+
+You will probably come to a point where you would like to make changes to YourPlatform. The quick and dirty way is to override class methods in your own probject. But, it's not much harder to improve the YourPlatform project.
+
+Therefore, just create your local copy. From there, you can easily submit pull requests later if you want.
+
+```bash
+cd ~/rails
+git clone git@github.com:fiedl/your_platform.git  # or your fork
+bundle config local.your_platform ~/rails/your_platform
+```
+
+This way, MyPlatform uses the local copy of YourPlatform in development.
+
+This also means that, if you want to update your_platform, you also have to:
+
+```bash
+cd ~/rails/your_platform
+git pull origin master
+
+cd ~/rails/my_platform
+bundle install
+```
+ 
 
 ## Step 6: Setting Up the Database
 
@@ -300,6 +336,50 @@ else
 end
 ```
 
+#### Mailer Settings
+
+In Development, an easy way to test mailing, is to use the [letter_opener gem](https://github.com/ryanb/letter_opener), which circumvents sending real emails and, instead, opens the generated mails in the browser.
+
+```ruby
+# config/environments/development.rb
+# ...
+# Mailer Settings
+config.action_mailer.delivery_method = :letter_opener
+```
+
+#### Redis
+
+We use [redis](http://redis.io) for caching. You need to tell rails the redis server for caching.
+
+```ruby
+# config/environments/development.rb
+# ...
+# Caching
+config.action_controller.perform_caching = true
+config.cache_store = :redis_store, 'redis://localhost:6379/0/', { expires_in: 1.day, namespace: 'my_platform_development_cache' }
+```
+
+And for production:
+
+```ruby
+# config/environments/production.rb
+# ...
+# Caching
+config.action_controller.perform_caching = true
+config.cache_store = :redis_store, "redis://localhost:6379/0/", { expires_in: 1.week, namespace: "my_platform_#{::STAGE}_cache" }
+```
+
+And, if you want, also for testing:
+
+```ruby
+# config/environments/test.rb
+# ...
+# Caching
+config.action_controller.perform_caching = true
+config.cache_store = :redis_store, "redis://localhost:6379/0/", { expires_in: 1.day, namespace: "my_platform_test_cache" }
+```
+
+
 ### Application Controller
 
 The `your_platform` engine is **not namespaced**. Thus, one can't inherit the app's ApplicationController from the engine's ApplicationController. Instead, one has to reopen the class in order to extend or modify it:
@@ -344,9 +424,20 @@ end
 ```javascript
 // app/assets/javascripts/application.js
 // ...
-//= require turbolinks
+//= require jquery
+//= require jquery.turbolinks
+//= require jquery_ujs
+//
+//= require jquery.purr
+//= require_boxes
+//
+// TODO Reintegrate gmap4rails into your_platform. We have to get away form the fork.
+//= require gmaps4rails
+//
 //= require your_platform
-// ...
+//= require_tree .
+//
+//= require turbolinks
 ```
 
 ### Stylesheet Assets
@@ -429,6 +520,27 @@ class User
     "Hi, #{name}!"
   end
   
+end
+```
+
+If you want to override an existing method, but call the original method using `super`, the easiest way to do this is using the `prepend` mechanism:
+
+```ruby
+# app/models/user.rb
+
+require_dependency YourPlatform::Engine.root.join('app/models_user').to_s
+module UserOverrides
+
+  # This overrides the `name` method and calls the 
+  # original method using `super`.
+  def name
+    "Sir #{super} The Brave"
+  end
+  
+end
+
+class User
+  prepend UserOverrides
 end
 ```
 
