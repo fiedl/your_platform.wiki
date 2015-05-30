@@ -64,15 +64,15 @@ Due to the current popularity, this section is written for development under Mac
   
   ```bash
   brew install rbenv ruby-build
-  rbenv install 2.2.0  # for example, to install ruby 2.2.0
-  rbenv global 2.2.0  # to set ruby 2.2.0 as preferred ruby version
+  rbenv install 2.2.2  # for example, to install ruby 2.2.2
+  rbenv global 2.2.2  # to set ruby 2.2.2 as preferred ruby version
   ```
 
 * **rails gem**: 
   
   ```
   rbenv rehash
-  gem install rails:3.2.19 bundler
+  gem install rails bundler
   rbenv rehash
   ````
 
@@ -136,7 +136,7 @@ As an example, this tutorial chooses "**My Platform**" as application name. In c
 
 ```bash
 $ cd ~/rails
-$ rails _3.2.19_ new my_platform --database=mysql --skip-test-unit
+$ rails new my_platform --database=mysql --skip-test-unit
 ```
 
 ### Initialize the Git Repository
@@ -162,7 +162,7 @@ $ git commit -m "initial commit"
 gem 'unicorn'
 
 group :development do
-  gem 'better_errors'
+  gem 'web-console', '>= 2.0'
   gem 'binding_of_caller'
   gem 'letter_opener'
 end
@@ -170,7 +170,6 @@ end
 # Security Tools
 group :development, :test do
   gem 'brakeman', '>= 2.3.1'
-  #gem 'guard-brakeman', '>= 0.8.1'
 end
 
 # Documentation Tools
@@ -181,23 +180,21 @@ end
 
 # Testing Environment
 group :test, :development do
-  gem 'guard'
-  gem 'rspec-rails', '2.14.1'
+  gem 'guard', '~> 2.2.5'
+  gem 'guard-focus'
+  gem 'rspec-rails'
   gem 'guard-rspec'
+  gem 'rspec-rerun', github: 'dblock/rspec-rerun'
   gem 'capybara'
-  gem 'poltergeist'
-  gem 'factory_girl_rails'
+  gem 'launchy'
+  gem 'factory_girl_rails', '>= 4.0.0' # '1.4.0'
   gem 'database_cleaner'
-  gem 'guard-spork'
-  gem 'spork'
   gem 'simplecov', require: false
-  gem 'coveralls'
   gem 'email_spec'
   gem 'timecop'  # time_travel
-  gem 'fuubar'
-  gem 'rspec-rerun'
+  gem 'fuubar' # better progress bar for specs
   gem "codeclimate-test-reporter", require: nil
-  gem 'pry'
+  gem 'poltergeist', '1.5.0'
 end
 
 # JavaScript Runtime
@@ -277,63 +274,29 @@ be rake db:test:prepare
 
 ### Application Configuration
 
-You can customize your `config/application.rb` to your likings.
+#### `config/application.rb`
 
-#### Strong Parameters
+You can customize your `config/application.rb` to your likings. But we recommend two additions:
 
-YourPlatform uses [strong_parameters](https://github.com/rails/strong_parameters) rather than `attr_accessible`. Make sure to comment out the whitelisting line in `config/application.rb` if you do not want to use `attr_accessible` as well.
+If you have staging environments, please set the `::STAGE` constant. YourPlatform will use this constant to namespace redis accordingly.
 
 ```ruby
 # config/application.rb
 # ...
-# config.active_record.whitelist_attributes = true
+
+# Possible staging environment switch.
+::STAGE = "my_platform-#{ENV['STAGE']}-#{Rails.env.to_s}"
 ```
 
-#### I18n
-
-If you don't want English as default application language, you may change it in the application configuration:
-
-```ruby
-# config/application.rb
-# ...
-config.i18n.enforce_available_locales = true
-I18n.config.enforce_available_locales = true
-config.i18n.available_locales = [:de, :en]
-config.i18n.default_locale = :de
-```
-
-#### Secrets
-
-We recommend to store secret information, such as api keys or smtp credentials, in `config/secrets.yml`. You do not need to create this file now, but you have to set `::SECRETS`  in the application configuration:
+In production, you probably don't want the rails error page if something goes wrong. Switch the exceptions app such that errors will be displayed with our own errors controller.
 
 ```ruby
 # config/application.rb
 # ...
 
-require 'yaml'
-secrets_file = File.expand_path('../secrets.yml', __FILE__)
-if File.exists?(secrets_file)
-  ::SECRETS = YAML.load(File.read(secrets_file)) 
-else
-  ::SECRETS = {}
-end
-```
-
-#### Stage
-
-The application can run in several stages. The stage name is used, for example, when prefixing key-value-store information. You have to set the stage in the application configuration:
-
-```ruby
-# config/application.rb
-# ...
-
-# Determine a possible staging environment.
-#
-if __FILE__.start_with?('/var/')
-  ::STAGE = __FILE__.split('/')[2] # ['my_platform', 'my_platform-master', 'my_platform-sandbox']
-else
-  ::STAGE = "my_platform-#{Rails.env.to_s}"
-end
+    # Exceptions: Use own app as exception handler.
+    # http://railscasts.com/episodes/53-handling-exceptions-revised
+    config.exceptions_app = self.routes if Rails.env.production?
 ```
 
 #### Mailer Settings
@@ -343,8 +306,10 @@ In Development, an easy way to test mailing, is to use the [letter_opener gem](h
 ```ruby
 # config/environments/development.rb
 # ...
-# Mailer Settings
-config.action_mailer.delivery_method = :letter_opener
+
+  # Mailer Settings
+  config.action_mailer.delivery_method = :letter_opener
+  config.action_mailer.default_url_options = {host: 'localhost', port: 3000, protocol: 'http'}
 ```
 
 #### Redis
@@ -354,9 +319,10 @@ We use [redis](http://redis.io) for caching. You need to tell rails the redis se
 ```ruby
 # config/environments/development.rb
 # ...
-# Caching
-config.action_controller.perform_caching = true
-config.cache_store = :redis_store, 'redis://localhost:6379/0/', { expires_in: 1.day, namespace: 'my_platform_development_cache' }
+
+  # Caching
+  config.action_controller.perform_caching = true
+  config.cache_store = :redis_store, 'redis://localhost:6379/0/', {expires_in: 1.day, namespace: "#{::STAGE}_cache"}
 ```
 
 And for production:
@@ -364,9 +330,10 @@ And for production:
 ```ruby
 # config/environments/production.rb
 # ...
-# Caching
-config.action_controller.perform_caching = true
-config.cache_store = :redis_store, "redis://localhost:6379/0/", { expires_in: 1.week, namespace: "my_platform_#{::STAGE}_cache" }
+
+  # Caching
+  config.action_controller.perform_caching = true
+  config.cache_store = :redis_store, 'redis://localhost:6379/0/', {expires_in: 1.week, namespace: "#{::STAGE}_cache"}
 ```
 
 And, if you want, also for testing:
@@ -374,9 +341,9 @@ And, if you want, also for testing:
 ```ruby
 # config/environments/test.rb
 # ...
-# Caching
-config.action_controller.perform_caching = true
-config.cache_store = :redis_store, "redis://localhost:6379/0/", { expires_in: 1.day, namespace: "my_platform_test_cache" }
+  # Caching
+  config.action_controller.perform_caching = true
+  config.cache_store = :redis_store, 'redis://localhost:6379/0/', {expires_in: 1.day, namespace: "#{::STAGE}_cache"}
 ```
 
 
@@ -451,17 +418,11 @@ end
 ```
 
 
-### Remove the Rails index.html
-
-```
-# bash
-rm public/index.html
-```
-
-
 ## Step 8: Providing a Logo
 
 Provide a file `logo.png` at `app/assets/images/logo.png`. This will show up as a logo.
+
+You may also want to replace the `public/favicon.ico`.
 
 The standard layout uses [twitter bootstrap, version 3](http://getbootstrap.com). Therefore, if you want to replace the layout, the easiest way would be to use a twitter-bootstrap ready layout and drop it into `app/views/layouts/my_layout.html.haml`.
 
